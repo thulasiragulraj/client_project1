@@ -1,0 +1,162 @@
+<?php
+ob_start();
+
+/* =========================
+   HEADERS
+========================= */
+header("Content-Type: application/json; charset=utf-8");
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
+
+/* =========================
+   PREFLIGHT
+========================= */
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
+/* =========================
+   DB + AUTH
+========================= */
+require_once("../../config/database.php");
+require_once("../../helpers/auth.php");
+
+/* =========================
+   RESPONSE
+========================= */
+function response($success, $message, $data = null, $code = 200) {
+    http_response_code($code);
+    echo json_encode([
+        "success" => $success,
+        "message" => $message,
+        "data" => $data
+    ]);
+    exit;
+}
+
+/* =========================
+   METHOD CHECK
+========================= */
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    response(false, "Invalid request method", null, 405);
+}
+
+/* =========================
+   INPUTS (QUERY PARAMS)
+========================= */
+$page   = max(1, (int)($_GET['page'] ?? 1));
+$limit  = max(1, min(100, (int)($_GET['limit'] ?? 10)));
+$offset = ($page - 1) * $limit;
+
+$q          = trim($_GET['q'] ?? '');
+$status     = strtoupper(trim($_GET['status'] ?? ''));
+$driver_id  = (int)($_GET['driver_id'] ?? 0);
+$from_date  = $_GET['from_date'] ?? '';
+$to_date    = $_GET['to_date'] ?? '';
+
+$sort_by  = $_GET['sort_by'] ?? 'vw.id';
+$sort_dir = strtoupper($_GET['sort_dir'] ?? 'DESC');
+
+$allowed_sort = ['vw.id','vw.start_date','vw.end_date','vw.created_at'];
+if (!in_array($sort_by, $allowed_sort)) {
+    $sort_by = 'vw.id';
+}
+
+if (!in_array($sort_dir, ['ASC','DESC'])) {
+    $sort_dir = 'DESC';
+}
+
+/* =========================
+   BASE QUERY
+========================= */
+$sql = "
+SELECT 
+    vw.*,
+    vq.customer_id
+FROM vehicle_works vw
+JOIN vehicle_quotations vq ON vw.quotation_id = vq.id
+WHERE 1=1
+";
+
+$params = [];
+
+/* =========================
+   ROLE FILTER
+========================= */
+if ($current_user_role === 'DRIVER') {
+    $sql .= " AND vw.driver_id = ? ";
+    $params[] = $current_user_id;
+}
+
+/* =========================
+   OWNER FILTERS
+========================= */
+if ($current_user_role === 'OWNER') {
+
+    if ($driver_id > 0) {
+        $sql .= " AND vw.driver_id = ? ";
+        $params[] = $driver_id;
+    }
+
+    if ($status) {
+        $allowed_status = ['ASSIGNED','IN_PROGRESS','COMPLETED'];
+        if (!in_array($status, $allowed_status)) {
+            response(false, "Invalid status filter", null, 422);
+        }
+        $sql .= " AND vw.status = ? ";
+        $params[] = $status;
+    }
+
+    if ($from_date && $to_date) {
+        if (strtotime($to_date) < strtotime($from_date)) {
+            response(false, "Invalid date range", null, 422);
+        }
+        $sql .= " AND vw.start_date >= ? AND vw.end_date <= ? ";
+        $params[] = $from_date;
+        $params[] = $to_date;
+    }
+}
+
+/* =========================
+   SEARCH (q)
+========================= */
+if ($q !== '') {
+    $sql .= " AND (
+        vw.id LIKE ? OR
+        vw.quotation_id LIKE ? OR
+        vw.driver_id LIKE ?
+    ) ";
+    $params[] = "%$q%";
+    $params[] = "%$q%";
+    $params[] = "%$q%";
+}
+
+/* =========================
+   TOTAL COUNT
+========================= */
+$count_sql = "SELECT COUNT(*) FROM ($sql) as total";
+$stmt = $pdo->prepare($count_sql);
+$stmt->execute($params);
+$total_records = $stmt->fetchColumn();
+
+/* =========================
+   FINAL QUERY
+========================= */
+$sql .= " ORDER BY $sort_by $sort_dir LIMIT $limit OFFSET $offset";
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+
+$data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+/* =========================
+   RESPONSE
+========================= */
+response(true, "Work list fetched successfully", [
+    "page" => $page,
+    "limit" => $limit,
+    "total_records" => (int)$total_records,
+    "data" => $data
+]);

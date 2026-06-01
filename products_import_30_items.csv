@@ -1,0 +1,31 @@
+product_name,product_type,location,size,price_per_day,gst_percentage
+main road led board,LED,,10x5,1500,18
+highway led display,LED,,12x6,2000,18
+city center led screen,LED,,15x8,3000,18
+airport road led board,LED,,20x10,5000,18
+mall entrance led,LED,,8x4,1200,18
+bus stand led board,LED,,14x7,2800,18
+railway station led,LED,,16x9,3500,18
+metro station led,LED,,10x6,1800,18
+stadium led display,LED,,25x12,6000,18
+it park led board,LED,,12x5,2200,18
+anna nagar main road spot,PLACE_RENT,anna nagar,10x8,2500,18
+tnagar signal junction,PLACE_RENT,tnagar,8x6,3000,18
+velachery main road spot,PLACE_RENT,velachery,12x8,2800,18
+adyar bus stop space,PLACE_RENT,adyar,9x6,2200,18
+guindy industrial area,PLACE_RENT,guindy,14x10,3200,32
+omr it corridor spot,PLACE_RENT,omr,20x12,4500,18
+egmore junction place,PLACE_RENT,egmore,8x5,2000,18
+parrys corner space,PLACE_RENT,parrys,10x7,2700,18
+chrompet main road,PLACE_RENT,chrompet,12x9,2600,18
+tambaram junction,PLACE_RENT,tambaram,15x10,3500,18
+porur main road spot,PLACE_RENT,porur,11x8,2400,18
+madipakkam signal,PLACE_RENT,madipakkam,9x6,2100,18
+nungambakkam high street,PLACE_RENT,nungambakkam,10x7,2900,18
+ashok nagar metro spot,PLACE_RENT,ashok nagar,8x6,2300,18
+koyambedu market area,PLACE_RENT,koyambedu,18x12,4000,18
+saidapet junction,PLACE_RENT,saidapet,9x7,2600,18
+triplicane main road,PLACE_RENT,triplicane,10x6,2200,18
+mylapore temple street,PLACE_RENT,mylapore,8x5,2100,18
+perambur bus depot,PLACE_RENT,perambur,14x9,3000,18
+ambattur industrial estate,PLACE_RENT,ambattur,20x15,4800,18
